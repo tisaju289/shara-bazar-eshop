@@ -260,7 +260,7 @@ const PRODUCT_PRESETS: { key: string; label: string; emoji: string; desc: string
 const OTHER_TYPES: { type: HomeSectionType; label: string; emoji: string; desc: string }[] = [
   { type: "deal", label: "কাউন্টডাউন ডিল", emoji: "⏰", desc: "টাইমার + ট্যাব + সাইড ব্যানার" },
   { type: "hero", label: "হিরো স্লাইডার", emoji: "🖼️", desc: "বড় স্লাইডার + পাশের অফার কার্ড" },
-  { type: "category", label: "ক্যাটাগরি স্লাইডার", emoji: "📂", desc: "সব ক্যাটাগরি ছবি সহ" },
+  { type: "category", label: "ক্যাটাগরি সেকশন", emoji: "📂", desc: "Grid, slide বা carousel — সব সাজান" },
   { type: "category_tiles", label: "ক্যাটাগরি টাইল", emoji: "🧩", desc: "নিজের ছবি ও লিংক দিয়ে টাইল" },
   { type: "brand", label: "ব্র্যান্ড স্লাইডার", emoji: "🏢", desc: "সব ব্র্যান্ডের লোগো" },
   { type: "banner", label: "একক ব্যানার", emoji: "🪧", desc: "চওড়া একটি ব্যানার" },
@@ -294,7 +294,7 @@ function makeSection(type: HomeSectionType, presetPatch?: Record<string, any>, p
   const id = crypto.randomUUID();
   switch (type) {
     case "hero": return { id, enabled: true, type, badge_bn: "", title_bn: "", title_highlight_bn: "", title_suffix_bn: "", subtitle_bn: "", cta_primary_bn: "অর্ডার করুন", cta_primary_enabled: true, cta_secondary_bn: "দেখুন", cta_secondary_enabled: true, image_url: "", images: [] };
-    case "category": return { id, enabled: true, type, title_bn: "জনপ্রিয় ক্যাটাগরি", subtitle_bn: "" };
+    case "category": return { id, enabled: true, type, title_bn: "জনপ্রিয় ক্যাটাগরি", subtitle_bn: "", display: "carousel", mobile_columns: 2, desktop_columns: 5, mobile_rows: 1, desktop_rows: 1, limit: 12, category_ids: [] };
     case "category_tiles": return { id, enabled: true, type, title_bn: "", columns: 5, items: [{ image_url: "", label_bn: "", link: "" }] };
     case "product": return { id, enabled: true, type, title_bn: "নতুন পণ্য সেকশন", subtitle_bn: "", category_id: "", category_ids: [], brand_ids: [], limit: 10, display: "slider", rows: 1, columns: 5, sort: "newest", preset: presetKey, ...(presetPatch ?? {}) } as HomeSection;
     case "offer": return { id, enabled: true, type, label_bn: "অফার", title_bn: "", subtitle_bn: "", coupon_code: "", min_order_bn: "", cta_bn: "অর্ডার করুন" };
@@ -922,13 +922,65 @@ function SectionEditor({ section: s, setItem, cats, subcategories = [], brands =
     );
   }
   if (s.type === "category") {
+    const display = s.display ?? "carousel";
+    const mobileColumns = s.mobile_columns ?? 2;
+    const desktopColumns = s.desktop_columns ?? 5;
+    const mobileRows = s.mobile_rows ?? 1;
+    const desktopRows = s.desktop_rows ?? 1;
     return (
-      <Section title="ক্যাটাগরি সেটিং">
-        <div className="grid md:grid-cols-2 gap-3">
-          <Field label="টাইটেল"><input className={inputCls} value={s.title_bn} onChange={(e) => setItem({ title_bn: e.target.value } as any)} /></Field>
-          <Field label="সাবটাইটেল"><input className={inputCls} value={s.subtitle_bn} onChange={(e) => setItem({ subtitle_bn: e.target.value } as any)} /></Field>
-        </div>
-      </Section>
+      <div className="space-y-3">
+        <Section title="শিরোনাম" defaultOpen>
+          <div className="grid md:grid-cols-2 gap-3">
+            <Field label="টাইটেল"><input className={inputCls} value={s.title_bn} onChange={(e) => setItem({ title_bn: e.target.value } as any)} /></Field>
+            <Field label="সাবটাইটেল"><input className={inputCls} value={s.subtitle_bn} onChange={(e) => setItem({ subtitle_bn: e.target.value } as any)} /></Field>
+          </div>
+        </Section>
+
+        <Section title="দেখানোর ধরন ও বিন্যাস" defaultOpen>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="ক্যাটাগরি লেআউট">
+              <select className={inputCls} value={display} onChange={(e) => setItem({ display: e.target.value } as any)}>
+                <option value="grid">গ্রিড</option>
+                <option value="slide">স্লাইড</option>
+                <option value="carousel">ক্যারোসেল</option>
+              </select>
+            </Field>
+            <Field label="কতটি ক্যাটাগরি দেখাবে" hint="০ দিলে সব নির্বাচিত ক্যাটাগরি দেখাবে">
+              <input type="number" min={0} step={1} className={inputCls} value={s.limit ?? 0}
+                onChange={(e) => setItem({ limit: Math.max(0, Math.floor(Number(e.target.value) || 0)) } as any)} />
+            </Field>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="মোবাইলে এক লাইনে ক্যাটাগরি">
+              <select className={inputCls} value={mobileColumns} onChange={(e) => setItem({ mobile_columns: Number(e.target.value) } as any)}>
+                {Array.from({ length: 6 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}টি</option>)}
+              </select>
+            </Field>
+            <Field label="মোবাইলে কত লাইন">
+              <select className={inputCls} value={mobileRows} onChange={(e) => setItem({ mobile_rows: Number(e.target.value) } as any)}>
+                {Array.from({ length: 4 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} লাইন</option>)}
+              </select>
+            </Field>
+            <Field label="ডেস্কটপে এক লাইনে ক্যাটাগরি">
+              <select className={inputCls} value={desktopColumns} onChange={(e) => setItem({ desktop_columns: Number(e.target.value) } as any)}>
+                {Array.from({ length: 8 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}টি</option>)}
+              </select>
+            </Field>
+            <Field label="ডেস্কটপে কত লাইন">
+              <select className={inputCls} value={desktopRows} onChange={(e) => setItem({ desktop_rows: Number(e.target.value) } as any)}>
+                {Array.from({ length: 4 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} লাইন</option>)}
+              </select>
+            </Field>
+          </div>
+        </Section>
+
+        <Section title="কোন ক্যাটাগরি দেখাবে" defaultOpen>
+          <p className="text-xs text-muted-foreground">কিছু না বাছলে সক্রিয় সব ক্যাটাগরি দেখাবে। বাছাই করলে শুধু সেগুলোই দেখাবে।</p>
+          <MultiPick label="ক্যাটাগরি বাছুন" options={cats} value={s.category_ids ?? []}
+            onChange={(category_ids) => setItem({ category_ids } as any)} emptyText="সব ক্যাটাগরি" />
+        </Section>
+      </div>
     );
   }
   if (s.type === "product") {

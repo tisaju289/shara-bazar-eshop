@@ -11,6 +11,30 @@
   .hero-grid { grid-template-columns: 1fr var(--hero-side, 22%); }
 }
 
+.category-section-scroll {
+  overflow-x: auto;
+  container-type: inline-size;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.category-section-scroll::-webkit-scrollbar { display: none; }
+.category-section-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100cqw - (var(--category-mobile-columns) - 1) * 1rem) / var(--category-mobile-columns));
+  grid-template-rows: repeat(var(--category-mobile-rows), minmax(0, 1fr));
+  gap: 1rem;
+  width: max-content;
+  padding: 0.25rem 0 1.5rem;
+}
+@media (min-width: 768px) {
+  .category-section-track {
+    grid-auto-columns: calc((100cqw - (var(--category-desktop-columns) - 1) * 1.25rem) / var(--category-desktop-columns));
+    grid-template-rows: repeat(var(--category-desktop-rows), minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
 /* Brand marquee — auto slow horizontal scroll */
 .brand-marquee { overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); }
 .brand-marquee-track { display: flex; width: max-content; animation: brand-marquee-scroll 40s linear infinite; }

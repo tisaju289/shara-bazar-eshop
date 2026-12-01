@@ -117,6 +117,13 @@ export type CategorySection = Base & {
   type: "category";
   title_bn: string;
   subtitle_bn: string;
+  display?: "grid" | "slide" | "carousel";
+  mobile_columns?: number;
+  desktop_columns?: number;
+  mobile_rows?: number;
+  desktop_rows?: number;
+  limit?: number;
+  category_ids?: string[];
 };
 export type CategoryTileItem = { image_url: string; label_bn: string; link: string };
 export type CategoryTilesSection = Base & {

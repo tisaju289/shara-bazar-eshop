@@ -1164,7 +1164,17 @@ function Index() {
                     {sec.subtitle_bn && <p className="text-muted-foreground text-xs md:text-sm mt-0.5">{sec.subtitle_bn}</p>}
                   </div>
                 </div>
-                <CategoryMarquee categories={categories} catCounts={catCounts} />
+                <CategoryMarquee
+                  categories={categories}
+                  catCounts={catCounts}
+                  display={sec.display ?? "carousel"}
+                  mobileColumns={sec.mobile_columns ?? 2}
+                  desktopColumns={sec.desktop_columns ?? 5}
+                  mobileRows={sec.mobile_rows ?? 1}
+                  desktopRows={sec.desktop_rows ?? 1}
+                  limit={sec.limit ?? 0}
+                  categoryIds={sec.category_ids}
+                />
               </div>
             </section>
           );

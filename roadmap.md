@@ -1,3 +1,2 @@
-- [ ] Complete the remaining page-speed improvements while preserving current image dimensions.
-- [ ] Leave existing preview/type errors untouched, as requested.
-- [ ] Verify the changed user-facing paths without running builds or typechecks.
+- [x] Add editable category-section layout, device-specific rows/columns, category count, and manual category selection in settings.
+- [x] Apply saved category-section options to the homepage while leaving existing preview/build errors untouched and skipping preview verification.
