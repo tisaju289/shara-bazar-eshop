@@ -52,11 +52,11 @@ function AdminLayout() {
 
   const nav = [
     { to: "/admin", label: "ড্যাশবোর্ড", icon: LayoutDashboard, exact: true },
+    { to: "/admin/orders", label: "অর্ডার", icon: ShoppingBag },
     { to: "/admin/products", label: "পণ্য", icon: Package },
     { to: "/admin/categories", label: "ক্যাটাগরি", icon: Tags },
     { to: "/admin/subcategories", label: "সাব-ক্যাটাগরি", icon: Layers },
     { to: "/admin/brands", label: "ব্র্যান্ড", icon: Bookmark },
-    { to: "/admin/orders", label: "অর্ডার", icon: ShoppingBag },
     { to: "/admin/settings", label: "সাইট সেটিংস", icon: Settings },
   ];
 
