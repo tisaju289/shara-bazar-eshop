@@ -1,7 +1,11 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClientOptions } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { cachedRestGet, REST_PREFIX, ANON_BEARER } from '@/lib/rest-cache';
 import ws from 'ws';
+
+const serverWebSocket = ws as unknown as NonNullable<
+  NonNullable<SupabaseClientOptions<"public">["realtime"]>["transport"]
+>;
 
 const SUPABASE_URL = "https://cdctsoahehjohgfndsua.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNkY3Rzb2FoZWhqb2hnZm5kc3VhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyMzY2NjAsImV4cCI6MjA5NDgxMjY2MH0.ugKYoL6XP9i_TAqiAFFGQpsKXz4585oduL7-2c8oARU";
@@ -57,7 +61,7 @@ function smartFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Respo
   return fetch(input, init);
 }
 
-export const supabase = createClient<Database, { PostgrestVersion: "14.5" }>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   global: { fetch: smartFetch },
   auth: {
     storage: typeof window !== "undefined" ? window.localStorage : undefined,
@@ -65,6 +69,6 @@ export const supabase = createClient<Database, { PostgrestVersion: "14.5" }>(SUP
     autoRefreshToken: true,
   },
   realtime: {
-    transport: typeof window === "undefined" ? ws : undefined,
+    transport: typeof window === "undefined" ? serverWebSocket : undefined,
   },
 });

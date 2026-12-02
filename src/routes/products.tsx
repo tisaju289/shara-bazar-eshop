@@ -67,49 +67,53 @@ type DBProduct = {
 type DBCategory = { id: string; name_bn: string; slug: string; sort_order: number; image_url: string | null; keywords: string | null };
 type DBBrand = { id: string; name_bn: string };
 
+const categoriesQueryOptions = queryOptions({
+  queryKey: ["categories", "public"],
+  queryFn: async (): Promise<DBCategory[]> => {
+    const { data, error } = await supabase
+      .from("categories")
+      .select("id,name_bn,slug,sort_order,image_url,keywords")
+      .eq("is_active", true)
+      .order("sort_order");
+    if (error) throw error;
+    return data ?? [];
+  },
+});
+
+const brandsQueryOptions = queryOptions({
+  queryKey: ["brands", "public"],
+  queryFn: async (): Promise<DBBrand[]> => {
+    const { data, error } = await supabase
+      .from("brands")
+      .select("id, name_bn")
+      .eq("is_active", true)
+      .order("sort_order");
+    if (error) throw error;
+    return data ?? [];
+  },
+});
+
 const PRODUCT_COLUMNS =
   "id,slug,name_bn,unit,price,old_price,image_url,tag,stock,is_active,category_id,brand_id,subcategory_id,keywords,reviews_rating,reviews_count,offer_badge,variants,sort_order,created_at";
 const MAX_PUBLIC_PRODUCTS = 5000;
 
-function useCategories() {
-  return useQuery({
-    queryKey: ["categories", "public"],
-    queryFn: async (): Promise<DBCategory[]> => {
-      const { data, error } = await supabase
-        .from("categories")
-        .select("id,name_bn,slug,sort_order,image_url,keywords")
-        .eq("is_active", true)
-        .order("sort_order");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-}
-function useBrands() {
-  return useQuery({
-    queryKey: ["brands", "public"],
-    queryFn: async (): Promise<DBBrand[]> => {
-      const { data, error } = await supabase.from("brands").select("id, name_bn").eq("is_active", true).order("sort_order");
-      if (error) throw error;
-      return (data as DBBrand[]) ?? [];
-    },
-  });
-}
-function useProducts() {
-  return useQuery({
-    queryKey: ["products", "public"],
-    queryFn: async (): Promise<DBProduct[]> => {
-      const { data, error } = await supabase
-        .from("products")
-        .select(PRODUCT_COLUMNS)
-        .eq("is_active", true)
-        .order("created_at", { ascending: false })
-        .range(0, MAX_PUBLIC_PRODUCTS - 1);
-      if (error) throw error;
-      return (data as unknown as DBProduct[]) ?? [];
-    },
-  });
-}
+const productsQueryOptions = queryOptions({
+  queryKey: ["products", "public"],
+  queryFn: async (): Promise<DBProduct[]> => {
+    const { data, error } = await supabase
+      .from("products")
+      .select(PRODUCT_COLUMNS)
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .range(0, MAX_PUBLIC_PRODUCTS - 1);
+    if (error) throw error;
+    return (data as unknown as DBProduct[]) ?? [];
+  },
+});
+
+function useCategories() { return useQuery(categoriesQueryOptions); }
+function useBrands() { return useQuery(brandsQueryOptions); }
+function useProducts() { return useQuery(productsQueryOptions); }
 
 function ProductsPage() {
   const { q, cat } = Route.useSearch();

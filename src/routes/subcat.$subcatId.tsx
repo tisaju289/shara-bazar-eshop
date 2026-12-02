@@ -82,7 +82,7 @@ function SubcategoryProductPage() {
         .eq("is_active", true)
         .eq("subcategory_id", subcatId)
         .order("created_at", { ascending: false });
-      return (data as DBProduct[]) ?? [];
+      return (data as unknown as DBProduct[]) ?? [];
     },
     enabled: !!subcatId,
   });

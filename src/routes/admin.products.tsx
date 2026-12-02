@@ -83,7 +83,7 @@ function AdminProducts() {
       supabase.from("brands").select("id, name_bn").order("sort_order"),
       supabase.from("subcategories").select("id, category_id, name_bn").order("sort_order"),
     ]);
-    setItems((ps as Product[]) ?? []);
+    setItems((ps as unknown as Product[]) ?? []);
     setCats((cs as Category[]) ?? []);
     setBrands((bs as Brand[]) ?? []);
     setSubCats((scResult.data as SubCat[]) ?? []);
@@ -188,6 +188,7 @@ function AdminProducts() {
     const payload = {
       ...rest,
       name_bn: p.name_bn + " (কপি)",
+      variants: Array.isArray(rest.variants) ? rest.variants : [],
       reviews_count: rest.reviews_count ?? 0,
     };
     const { error } = await supabase.from("products").insert(payload);

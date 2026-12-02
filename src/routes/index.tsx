@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import heroImg from "@/assets/hero-grocery.jpg";
 import { supabase } from "@/integrations/supabase/client";
-import { siteSettingsQueryOptions, useSiteSettings, type HomeSection, type ProductSection } from "@/hooks/useSiteSettings";
+import { siteSettingsQueryOptions, useSiteSettings, type DealTab, type HomeSection, type ProductSection } from "@/hooks/useSiteSettings";
 import { SiteHeader } from "@/components/SiteHeader";
 import { trackEvent } from "@/lib/tracking";
 import { findProductForCartKey, resolveProductCartLine, splitProductCartKey } from "@/lib/productVariants";
@@ -163,7 +163,7 @@ function DealBlock({ sec, products, categories, brands, cart, add, sub, onBuyNow
   onBuyNow: (id: string) => void;
   cardSettings: any;
 }) {
-  const tabs: { label_bn: string; category_id: string }[] = Array.isArray(sec.tabs) ? sec.tabs : [];
+  const tabs: DealTab[] = Array.isArray(sec.tabs) ? sec.tabs : [];
   const [active, setActive] = useState(0);
   const target = useMemo(() => {
     if (sec.countdown_enabled === false) return null;
@@ -1004,7 +1004,6 @@ function Index() {
                     add={add}
                     sub={sub}
                     onBuyNow={(id) => openCheckout({ [id]: Math.max(cart[id] ?? 0, 1) })}
-                    settings={settings?.product_card}
                     display="slider"
                   />
                 </div>
@@ -1020,7 +1019,6 @@ function Index() {
                     add={add}
                     sub={sub}
                     onBuyNow={(id) => openCheckout({ [id]: Math.max(cart[id] ?? 0, 1) })}
-                    settings={settings?.product_card}
                     display="slider"
                   />
                 </div>
@@ -1036,7 +1034,6 @@ function Index() {
                     add={add}
                     sub={sub}
                     onBuyNow={(id) => openCheckout({ [id]: Math.max(cart[id] ?? 0, 1) })}
-                    settings={settings?.product_card}
                     display="slider"
                   />
                 </div>
@@ -1052,7 +1049,6 @@ function Index() {
                     add={add}
                     sub={sub}
                     onBuyNow={(id) => openCheckout({ [id]: Math.max(cart[id] ?? 0, 1) })}
-                    settings={settings?.product_card}
                     display="slider"
                   />
                 </div>

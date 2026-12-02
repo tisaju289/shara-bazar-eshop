@@ -67,7 +67,7 @@ function BrandProductPage() {
         .eq("brand_id", brandId)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data as DBProduct[]) ?? [];
+      return (data as unknown as DBProduct[]) ?? [];
     },
     enabled: !!brandId,
   });
