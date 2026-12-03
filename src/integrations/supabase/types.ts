@@ -303,6 +303,55 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_reports: {
+        Row: {
+          browser: string
+          created_at: string
+          device_type: string
+          id: string
+          landing_path: string
+          operating_system: string
+          referrer_host: string
+          session_id: string
+          traffic_source: string
+          utm_campaign: string
+          utm_medium: string
+          utm_source: string
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          browser: string
+          created_at?: string
+          device_type: string
+          id?: string
+          landing_path: string
+          operating_system: string
+          referrer_host?: string
+          session_id: string
+          traffic_source: string
+          utm_campaign?: string
+          utm_medium?: string
+          utm_source?: string
+          visitor_id: string
+        }
+        Update: {
+          browser?: string
+          created_at?: string
+          device_type?: string
+          id?: string
+          landing_path?: string
+          operating_system?: string
+          referrer_host?: string
+          session_id?: string
+          traffic_source?: string
+          utm_campaign?: string
+          utm_medium?: string
+          utm_source?: string
+          visitor_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
