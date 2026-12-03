@@ -1,2 +1,4 @@
 - [x] Add editable category-section layout, device-specific rows/columns, category count, and manual category selection in settings.
 - [x] Apply saved category-section options to the homepage while leaving existing preview/build errors untouched and skipping preview verification.
+- [ ] Add privacy-minimized visitor-session collection and admin-only report access.
+- [ ] Add the paginated visitor report tab in settings and verify the report flow.
