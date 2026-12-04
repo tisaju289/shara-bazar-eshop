@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
-import { trackPageView } from "@/lib/tracking";
+import { trackPageView, trackVisitorSession } from "@/lib/tracking";
 
 // Idempotently injects a <script> by id and runs the given body.
 function injectScript(id: string, opts: { src?: string; html?: string; async?: boolean }) {
@@ -52,6 +52,11 @@ export function TrackingScripts() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const lastPath = useRef<string | null>(null);
   const initialized = useRef(false);
+
+  // First-party visitor reports do not depend on third-party pixel settings.
+  useEffect(() => {
+    void trackVisitorSession(path);
+  }, [path]);
 
   useEffect(() => {
     if (!t || !t.enabled) return;

@@ -4,17 +4,30 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSiteSettings, type SiteSettings, type HomeSection, type HomeSectionType, type HeaderMenu, type CustomField, type CustomFieldType, type ProductCard as ProductCardSettings } from "@/hooks/useSiteSettings";
 import { ProductCard, type ProductCardData } from "@/components/ProductCard";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Save, Plus, Trash2, ChevronDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Plus, RefreshCw, Save, Search, Trash2, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { ImageInput } from "@/components/ImageInput";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { Tables } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/admin/settings")({
-  head: () => ({ meta: [{ title: "সাইট সেটিংস — অ্যাডমিন" }] }),
+  head: () => ({
+    meta: [
+      { title: "সাইট সেটিংস — FreshFeni অ্যাডমিন" },
+      { name: "description", content: "FreshFeni সাইট সেটিংস ও ভিজিটর রিপোর্ট পরিচালনা।" },
+      { property: "og:title", content: "সাইট সেটিংস — FreshFeni অ্যাডমিন" },
+      { property: "og:description", content: "FreshFeni সাইট সেটিংস ও ভিজিটর রিপোর্ট পরিচালনা।" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: SettingsPage,
 });
 
-type TabKey = "brand" | "seo" | "header_footer" | "home_sections" | "tracking" | "checkout" | "product_card";
+type TabKey = "brand" | "seo" | "header_footer" | "home_sections" | "tracking" | "checkout" | "product_card" | "reports";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "brand", label: "ব্র্যান্ড" },
@@ -23,6 +36,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "home_sections", label: "হোম সেকশন" },
   { key: "product_card", label: "প্রোডাক্ট কার্ড" },
   { key: "tracking", label: "ট্র্যাকিং / পিক্সেল" },
+  { key: "reports", label: "ভিজিটর রিপোর্ট" },
   { key: "checkout", label: "চেকআউট" },
 ];
 
@@ -43,7 +57,7 @@ function SettingsPage() {
     setDraft((d) => (d ? { ...d, [key]: value } : d));
 
   const saveTab = async () => {
-    if (!draft) return;
+    if (!draft || tab === "reports") return;
     setSaving(true);
     const keys = tab === "header_footer"
       ? ["topbar", "header_menu", "footer"]
@@ -78,10 +92,10 @@ function SettingsPage() {
 
       <div className="flex flex-wrap gap-2 border-b border-border pb-3">
         {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition ${tab === t.key ? "bg-primary text-primary-foreground shadow-[var(--shadow-soft)]" : "bg-card border border-border hover:border-primary"}`}>
+          <Button key={t.key} type="button" variant={tab === t.key ? "default" : "outline"}
+            onClick={() => setTab(t.key)} className="h-auto rounded-full px-4 py-2 text-sm">
             {t.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -105,6 +119,7 @@ function SettingsPage() {
           <ProductCardTab v={draft.product_card} on={(v) => update("product_card", v)} />
         )}
         {tab === "tracking" && <TrackingTab v={draft.tracking} on={(v) => update("tracking", v)} />}
+        {tab === "reports" && <VisitorReportsTab />}
         {tab === "checkout" && (
           <CheckoutTab
             v={draft.checkout}
@@ -114,15 +129,166 @@ function SettingsPage() {
           />
         )}
 
-        <div className="pt-3 flex justify-end">
-          <button onClick={saveTab} disabled={saving}
-            className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-primary text-primary-foreground font-semibold disabled:opacity-50">
-            {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            সেভ করুন
-          </button>
-        </div>
+        {tab !== "reports" && (
+          <div className="pt-3 flex justify-end">
+            <Button onClick={saveTab} disabled={saving} className="h-11 rounded-full px-6 font-semibold">
+              {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+              সেভ করুন
+            </Button>
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+const REPORT_PAGE_SIZE = 20;
+type VisitorReport = Tables<"visitor_reports">;
+
+function VisitorReportsTab() {
+  const [reports, setReports] = useState<VisitorReport[]>([]);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const totalPages = Math.max(1, Math.ceil(total / REPORT_PAGE_SIZE));
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      const loadReports = async () => {
+        setLoading(true);
+        setError(false);
+        const safeSearch = search.trim()
+          .replace(/[^\p{L}\p{N} _./:-]/gu, "")
+          .replace(/\s+/g, " ")
+          .slice(0, 80)
+          .trim();
+        let query = supabase
+          .from("visitor_reports")
+          .select("*", { count: "exact" })
+          .order("created_at", { ascending: false });
+
+        if (safeSearch) {
+          const filters = [
+            "traffic_source",
+            "referrer_host",
+            "device_type",
+            "operating_system",
+            "browser",
+            "landing_path",
+          ].map((column) => `${column}.ilike.%${safeSearch}%`);
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safeSearch)) {
+            filters.push(`visitor_id.eq.${safeSearch}`);
+          }
+          query = query.or(filters.join(","));
+        }
+
+        const { data: rows, count, error: fetchError } = await query.range(
+          (page - 1) * REPORT_PAGE_SIZE,
+          page * REPORT_PAGE_SIZE - 1,
+        );
+        if (!active) return;
+        setReports(rows ?? []);
+        setTotal(count ?? 0);
+        setError(Boolean(fetchError));
+        setLoading(false);
+      };
+      void loadReports();
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [page, refreshKey, search]);
+
+  return (
+    <section className="space-y-4" aria-label="ভিজিটর রিপোর্ট">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-lg font-bold text-foreground">ভিজিটর রিপোর্ট</h2>
+        <div className="flex gap-2 sm:w-[min(100%,28rem)]">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+              placeholder="আইডি, উৎস, ডিভাইস বা পৃষ্ঠা খুঁজুন"
+              aria-label="ভিজিটর রিপোর্ট খুঁজুন"
+              className="pl-9"
+            />
+          </div>
+          <Button type="button" variant="outline" size="icon" aria-label="রিপোর্ট রিফ্রেশ করুন"
+            onClick={() => setRefreshKey((value) => value + 1)}>
+            <RefreshCw className="size-4" />
+          </Button>
+        </div>
+      </div>
+
+      {error ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-6">
+          <p className="text-sm text-destructive">রিপোর্ট লোড করা যায়নি। অ্যাডমিন অ্যাক্সেস যাচাই করে আবার চেষ্টা করুন।</p>
+          <Button type="button" variant="outline" onClick={() => setRefreshKey((value) => value + 1)}>আবার চেষ্টা করুন</Button>
+        </div>
+      ) : loading ? (
+        <div className="grid min-h-40 place-items-center border-t border-border">
+          <Loader2 className="size-6 animate-spin text-primary" aria-label="রিপোর্ট লোড হচ্ছে" />
+        </div>
+      ) : reports.length === 0 ? (
+        <div className="grid min-h-40 place-items-center border-t border-border text-sm text-muted-foreground">
+          কোনো রিপোর্ট পাওয়া যায়নি
+        </div>
+      ) : (
+        <>
+          <Table className="min-w-[900px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>ভিজিটর আইডি</TableHead>
+                <TableHead>উৎস / রেফারার</TableHead>
+                <TableHead>ডিভাইস / সিস্টেম</TableHead>
+                <TableHead>ব্রাউজার</TableHead>
+                <TableHead>প্রবেশ পৃষ্ঠা</TableHead>
+                <TableHead>সময়</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {reports.map((report) => (
+                <TableRow key={report.id}>
+                  <TableCell className="font-mono text-xs" title={report.visitor_id}>{report.visitor_id}</TableCell>
+                  <TableCell>
+                    <div className="font-medium text-foreground">{report.traffic_source}</div>
+                    {report.referrer_host && <div className="text-xs text-muted-foreground">{report.referrer_host}</div>}
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-medium text-foreground">{report.device_type}</div>
+                    <div className="text-xs text-muted-foreground">{report.operating_system}</div>
+                  </TableCell>
+                  <TableCell>{report.browser}</TableCell>
+                  <TableCell className="max-w-52 truncate" title={report.landing_path}>{report.landing_path}</TableCell>
+                  <TableCell className="whitespace-nowrap">{new Date(report.created_at).toLocaleString("bn-BD", { dateStyle: "medium", timeStyle: "short" })}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="text-sm text-muted-foreground">মোট {total.toLocaleString("bn-BD")}টি · পৃষ্ঠা {page.toLocaleString("bn-BD")} / {totalPages.toLocaleString("bn-BD")}</p>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="icon" aria-label="আগের পৃষ্ঠা"
+                disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
+                <ChevronLeft />
+              </Button>
+              <Button type="button" variant="outline" size="icon" aria-label="পরের পৃষ্ঠা"
+                disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>
+                <ChevronRight />
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

@@ -4,6 +4,7 @@
 // for high-value events (Purchase, InitiateCheckout, AddToCart, Lead).
 
 import { sendMetaCapi } from "./capi.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 declare global {
   interface Window {
@@ -150,4 +151,123 @@ export function trackEvent(name: EventName, data: EventPayload = {}) {
 
 export function trackPageView() {
   trackEvent("PageView");
+}
+
+const VISITOR_ID_KEY = "fresh_feni_visitor_id_v1";
+const VISIT_SESSION_KEY = "fresh_feni_visit_session_v1";
+const VISIT_LANDING_KEY = "fresh_feni_visit_landing_v1";
+const VISIT_REPORTED_KEY = "fresh_feni_visit_reported_v1";
+let visitorReportInFlight = false;
+
+function safeAttribution(value: string | null, maxLength: number): string {
+  return (value ?? "")
+    .trim()
+    .replace(/[^\p{L}\p{N}._-]/gu, "")
+    .slice(0, maxLength);
+}
+
+function visitorPlatform(userAgent: string) {
+  const deviceType = /ipad|tablet/i.test(userAgent)
+    || (/android/i.test(userAgent) && !/mobile/i.test(userAgent))
+    ? "Tablet"
+    : /mobile|iphone|ipod|android/i.test(userAgent)
+      ? "Mobile"
+      : "Desktop";
+
+  const operatingSystem = /android/i.test(userAgent)
+    ? "Android"
+    : /iphone|ipad|ipod/i.test(userAgent)
+      ? "iOS"
+      : /windows/i.test(userAgent)
+        ? "Windows"
+        : /macintosh|mac os/i.test(userAgent)
+          ? "macOS"
+          : /cros/i.test(userAgent)
+            ? "Chrome OS"
+            : /linux/i.test(userAgent)
+              ? "Linux"
+              : "Other";
+
+  const browser = /edg\//i.test(userAgent)
+    ? "Edge"
+    : /opr\//i.test(userAgent)
+      ? "Opera"
+      : /samsungbrowser/i.test(userAgent)
+        ? "Samsung Internet"
+        : /firefox\//i.test(userAgent)
+          ? "Firefox"
+          : /chrome\//i.test(userAgent)
+            ? "Chrome"
+            : /safari\//i.test(userAgent)
+              ? "Safari"
+              : "Other";
+
+  return { deviceType, operatingSystem, browser };
+}
+
+/** Records one privacy-minimized first-party visit for each browser tab session. */
+export async function trackVisitorSession(pathname: string) {
+  if (typeof window === "undefined" || visitorReportInFlight) return;
+
+  let visitorId: string;
+  let sessionId: string;
+  let landingPath: string;
+  try {
+    if (window.sessionStorage.getItem(VISIT_REPORTED_KEY) === "1") return;
+
+    visitorId = window.localStorage.getItem(VISITOR_ID_KEY) ?? "";
+    if (!visitorId) {
+      visitorId = uuid();
+      window.localStorage.setItem(VISITOR_ID_KEY, visitorId);
+    }
+
+    sessionId = window.sessionStorage.getItem(VISIT_SESSION_KEY) ?? "";
+    if (!sessionId) {
+      sessionId = uuid();
+      window.sessionStorage.setItem(VISIT_SESSION_KEY, sessionId);
+    }
+
+    landingPath = window.sessionStorage.getItem(VISIT_LANDING_KEY) ?? "";
+    if (!landingPath) {
+      landingPath = pathname.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 500) || "/";
+      window.sessionStorage.setItem(VISIT_LANDING_KEY, landingPath);
+    }
+  } catch {
+    return;
+  }
+
+  visitorReportInFlight = true;
+  const { deviceType, operatingSystem, browser } = visitorPlatform(navigator.userAgent);
+  let referrerHost = "";
+  try {
+    referrerHost = document.referrer ? new URL(document.referrer).hostname.slice(0, 255) : "";
+  } catch {
+    referrerHost = "";
+  }
+
+  const url = new URL(window.location.href);
+  const utmSource = safeAttribution(url.searchParams.get("utm_source"), 120);
+  const utmMedium = safeAttribution(url.searchParams.get("utm_medium"), 120);
+  const trafficSource = (utmSource || referrerHost || "direct").slice(0, 80);
+
+  try {
+    const { error } = await supabase.from("visitor_reports").insert({
+      visitor_id: visitorId,
+      session_id: sessionId,
+      device_type: deviceType,
+      operating_system: operatingSystem,
+      browser,
+      traffic_source: trafficSource,
+      referrer_host: referrerHost,
+      landing_path: landingPath,
+      utm_source: utmSource,
+      utm_medium: utmMedium,
+    });
+    if (error) return;
+    window.sessionStorage.setItem(VISIT_REPORTED_KEY, "1");
+  } catch {
+    // A later route change may retry; no visitor data is written to console logs.
+  } finally {
+    visitorReportInFlight = false;
+  }
 }
