@@ -306,10 +306,14 @@ export type Database = {
       visitor_reports: {
         Row: {
           browser: string
+          city: string | null
+          country: string | null
           created_at: string
           device_type: string
           id: string
           landing_path: string
+          latitude: number | null
+          longitude: number | null
           operating_system: string
           referrer_host: string
           session_id: string
@@ -322,10 +326,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           browser: string
+          city?: string | null
+          country?: string | null
           created_at?: string
           device_type: string
           id?: string
           landing_path: string
+          latitude?: number | null
+          longitude?: number | null
           operating_system: string
           referrer_host?: string
           session_id: string
@@ -337,10 +345,14 @@ export type Database = {
         }
         Update: {
           browser?: string
+          city?: string | null
+          country?: string | null
           created_at?: string
           device_type?: string
           id?: string
           landing_path?: string
+          latitude?: number | null
+          longitude?: number | null
           operating_system?: string
           referrer_host?: string
           session_id?: string

@@ -4,6 +4,7 @@
 // for high-value events (Purchase, InitiateCheckout, AddToCart, Lead).
 
 import { sendMetaCapi } from "./capi.functions";
+import { getVisitorLocation } from "./visitor-location.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 declare global {
@@ -205,6 +206,40 @@ function visitorPlatform(userAgent: string) {
   return { deviceType, operatingSystem, browser };
 }
 
+type VisitorCoordinates = { latitude: number; longitude: number } | null;
+
+function getPreciseVisitorCoordinates(): Promise<VisitorCoordinates> {
+  if (!("geolocation" in navigator)) return Promise.resolve(null);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (coordinates: VisitorCoordinates) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      resolve(coordinates);
+    };
+    const timeoutId = window.setTimeout(() => finish(null), 8000);
+
+    try {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          const latitude = Number(coords.latitude.toFixed(5));
+          const longitude = Number(coords.longitude.toFixed(5));
+          const isValid = Number.isFinite(latitude) && Number.isFinite(longitude)
+            && latitude >= -90 && latitude <= 90
+            && longitude >= -180 && longitude <= 180;
+          finish(isValid ? { latitude, longitude } : null);
+        },
+        () => finish(null),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 },
+      );
+    } catch {
+      finish(null);
+    }
+  });
+}
+
 /** Records one privacy-minimized first-party visit for each browser tab session. */
 export async function trackVisitorSession(pathname: string) {
   if (typeof window === "undefined" || visitorReportInFlight) return;
@@ -249,6 +284,10 @@ export async function trackVisitorSession(pathname: string) {
   const utmSource = safeAttribution(url.searchParams.get("utm_source"), 120);
   const utmMedium = safeAttribution(url.searchParams.get("utm_medium"), 120);
   const trafficSource = (utmSource || referrerHost || "direct").slice(0, 80);
+  const [location, coordinates] = await Promise.all([
+    getVisitorLocation().catch(() => ({ city: null, country: null })),
+    getPreciseVisitorCoordinates(),
+  ]);
 
   try {
     const { error } = await supabase.from("visitor_reports").insert({
@@ -260,6 +299,10 @@ export async function trackVisitorSession(pathname: string) {
       traffic_source: trafficSource,
       referrer_host: referrerHost,
       landing_path: landingPath,
+      city: location.city,
+      country: location.country,
+      latitude: coordinates?.latitude ?? null,
+      longitude: coordinates?.longitude ?? null,
       utm_source: utmSource,
       utm_medium: utmMedium,
     });

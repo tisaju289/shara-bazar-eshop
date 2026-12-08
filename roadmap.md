@@ -1,5 +1,6 @@
 - [x] Add editable category-section layout, device-specific rows/columns, category count, and manual category selection in settings.
 - [x] Apply saved category-section options to the homepage while leaving existing preview/build errors untouched and skipping preview verification.
-- [ ] Add privacy-minimized visitor-session collection and admin-only report access.
-- [ ] Add the paginated visitor report tab in settings and verify the report flow.
-- [ ] Show approximate city/country and precise coordinates only when a visitor grants browser location permission, without retaining IP addresses.
+- [x] Add privacy-minimized visitor-session collection and admin-only report access.
+- [x] Add the paginated visitor report tab in settings.
+- [x] Show approximate city/country and precise coordinates only when a visitor grants browser location permission, without retaining IP addresses.
+- [ ] Verify the saved location report in the signed-in admin view and Cloudflare-derived city/country in the published runtime; blocked because user-managed sign-in and Cloudflare location metadata are unavailable in this local preview.

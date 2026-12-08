@@ -175,6 +175,8 @@ function VisitorReportsTab() {
           const filters = [
             "traffic_source",
             "referrer_host",
+            "city",
+            "country",
             "device_type",
             "operating_system",
             "browser",
@@ -215,7 +217,7 @@ function VisitorReportsTab() {
             <Input
               value={search}
               onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-              placeholder="আইডি, উৎস, ডিভাইস বা পৃষ্ঠা খুঁজুন"
+              placeholder="আইডি, উৎস, লোকেশন বা পৃষ্ঠা খুঁজুন"
               aria-label="ভিজিটর রিপোর্ট খুঁজুন"
               className="pl-9"
             />
@@ -242,13 +244,14 @@ function VisitorReportsTab() {
         </div>
       ) : (
         <>
-          <Table className="min-w-[900px]">
+          <Table className="min-w-[1100px]">
             <TableHeader>
               <TableRow>
                 <TableHead>ভিজিটর আইডি</TableHead>
                 <TableHead>উৎস / রেফারার</TableHead>
                 <TableHead>ডিভাইস / সিস্টেম</TableHead>
                 <TableHead>ব্রাউজার</TableHead>
+                <TableHead>লোকেশন</TableHead>
                 <TableHead>প্রবেশ পৃষ্ঠা</TableHead>
                 <TableHead>সময়</TableHead>
               </TableRow>
@@ -266,6 +269,18 @@ function VisitorReportsTab() {
                     <div className="text-xs text-muted-foreground">{report.operating_system}</div>
                   </TableCell>
                   <TableCell>{report.browser}</TableCell>
+                  <TableCell>
+                    <div className="font-medium text-foreground">
+                      {[report.city, report.country].filter((value): value is string => Boolean(value)).join(", ") || "অজানা"}
+                    </div>
+                    {report.latitude !== null && report.longitude !== null ? (
+                      <div className="text-xs text-muted-foreground">
+                        {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}
+                      </div>
+                    ) : (
+                      <div className="text-xs text-muted-foreground">সঠিক অবস্থান পাওয়া যায়নি</div>
+                    )}
+                  </TableCell>
                   <TableCell className="max-w-52 truncate" title={report.landing_path}>{report.landing_path}</TableCell>
                   <TableCell className="whitespace-nowrap">{new Date(report.created_at).toLocaleString("bn-BD", { dateStyle: "medium", timeStyle: "short" })}</TableCell>
                 </TableRow>
